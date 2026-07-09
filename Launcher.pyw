@@ -46,6 +46,10 @@ except ImportError:
     QRCODE_AVAILABLE = False
     print("注意: QR 码功能需要 qrcode 库")
     print("请运行: pip install qrcode[pil]")
+# 项目根目录
+PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
+os.chdir(PROJECT_DIR)
+
 
 
 class NodeProcessThread(QThread):
@@ -79,7 +83,8 @@ class NodeProcessThread(QThread):
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 bufsize=1,
-                env=env
+                env=env,
+                cwd=PROJECT_DIR
             )
             
             # 记录主进程ID
@@ -972,7 +977,8 @@ class NodeAppWindow(QMainWindow):
                     text=True, 
                     shell=True, 
                     encoding='utf-8', 
-                    errors='replace'
+                    errors='replace',
+                    cwd=PROJECT_DIR
                 )
                 
                 if result.returncode == 0:

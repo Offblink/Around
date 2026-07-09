@@ -1,0 +1,238 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  font-size: 62.5%; /* 1rem = 10px */
+  --primary: #07c160;
+  --danger: #fa5151;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #f7f7f7;
+  height: 100vh;
+  overflow: hidden;
+  font-size: 1.6rem;
+}
+
+/* ===== 弹窗 ===== */
+.modal {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.75);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 9999;
+}
+
+.modal-content {
+  background: white;
+  padding: 3.2rem;
+  border-radius: 1rem;
+  text-align: center;
+  min-width: 32rem;
+  animation: fadeInUp 0.35s ease-out;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(2rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.modal h2 {
+  color: #333;
+  margin-bottom: 2.4rem;
+  font-weight: 600;
+  font-size: 2.2rem;
+}
+
+.form-input {
+  width: 24rem;
+  padding: 1.2rem 1.6rem;
+  border: 1px solid #ddd;
+  border-radius: 0.8rem;
+  outline: none;
+  font-size: 1.6rem;
+}
+
+.form-input:focus { border-color: var(--primary); }
+
+.error-tip {
+  margin-top: 1.2rem;
+  color: var(--danger);
+  font-size: 1.4rem;
+  height: 2.1rem;
+}
+
+.modal button {
+  padding: 1rem 3.2rem;
+  background: var(--primary);
+  color: white;
+  border: none;
+  border-radius: 2.5rem;
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+
+.modal button:hover { background: #06a754; }
+
+.hidden { display: none !important; }
+
+/* ⚙️ 设置齿轮 */
+.settings-gear {
+  position: fixed;
+  top: 2rem; right: 2rem;
+  font-size: 2.4rem;
+  cursor: pointer;
+  z-index: 10001;
+}
+
+/* ===== 主布局 ===== */
+.chat-container {
+  display: flex;
+  height: 100vh;
+}
+
+/* 📁 左侧 */
+.sidebar {
+  width: 30rem;
+  background: #fff;
+  border-right: 1px solid #eee;
+  display: flex; flex-direction: column;
+}
+
+.sidebar-header {
+  padding: 2rem 2.4rem;
+  font-size: 1.8rem;
+  font-weight: 500;
+  border-bottom: 1px solid #efeff0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.contact-list {
+  list-style: none;
+  overflow-y: auto;
+  flex-grow: 1;
+}
+
+.contact-item {
+  padding: 1.6rem 2rem;
+  display: flex;
+  align-items: center;
+  gap: 1.6rem;
+  cursor: pointer;
+  border-bottom: 1px solid #ededed;
+  position: relative;
+}
+
+.contact-item.active { background: #ebecf0; }
+.contact-item:hover { background: #fafafa; }
+
+.user-avatar {
+  width: 4rem; height: 4rem;
+  border-radius: 50%;
+  background: linear-gradient(45deg,#66bff2, #208fd8);
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-size: 1.8rem; font-weight: bold;
+}
+
+.contact-info { flex: 1; overflow: hidden; }
+
+.nickname {
+  font-size: 1.6rem; font-weight: 450;
+  color: #242424; margin-bottom: 0.4rem;
+}
+
+.last-msg {
+  font-size: 1.3rem; color: #888;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* 🔴 小红点（无叹号） */
+.unread-badge {
+  width: 1.6rem; height: 1.6rem;
+  background: #fe312e;
+  border-radius: 50%;
+  display: none;
+}
+
+.unread-badge.show { display: block; }
+
+/* 💬 右侧 */
+.chat-main {
+  flex: 1; display: flex; flex-direction: column;
+}
+
+.no-chat-selected {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  color: #aaa; font-size: 1.8rem;
+}
+
+.chat-panel { flex: 1; display: flex; flex-direction: column; }
+
+.chat-header {
+  height: 6rem; padding: 0 2rem;
+  border-bottom: 1px solid #efecec;
+  font-size: 1.8rem; font-weight: 550;
+  display: flex; align-items: center;
+}
+
+.messages-box {
+  flex: 1; padding: 1rem 2rem;
+  overflow-y: auto; background: #ffffff;
+}
+
+.message-row {
+  margin-bottom: 1.6rem; display: flex;
+}
+
+.message-row.me { justify-content: flex-end; }
+
+.message-bubble {
+  max-width: 60rem; padding: 1rem 1.6rem;
+  border-radius: 1.8rem; font-size: 1.5rem;
+  word-break: break-word;
+}
+
+.them .message-bubble {
+  background: #ececed; color: #131313;
+  border-top-left-radius: 0.4rem;
+}
+
+.me .message-bubble {
+  background: #95cf68; color: white;
+  border-top-right-radius: 0.4rem;
+}
+
+/* 📝 发送框 */
+.send-box {
+  padding: 1.6rem 2rem;
+  border-top: 1px solid #eeebe8;
+  display: flex; gap: 1.2rem; align-items: flex-end;
+}
+
+.send-box textarea {
+  flex: 1; resize: none; border: 1px solid #dddbda;
+  border-radius: 1.8rem; padding: 1rem 1.6rem;
+  font-size: 1.5rem; outline: none; line-height: 1.5;
+  font-family: inherit;
+}
+
+.send-box textarea:focus { border-color: #91cc65; }
+
+.send-box button {
+  padding: 1rem 2rem;
+  background: var(--primary); color: white;
+  border: none; border-radius: 2rem; font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.send-box button:hover { background: #089146; }
+.send-box button:disabled { background: #bbb; cursor: not-allowed; }
+
+/* 响应式 */
+@media (max-width: 640px) {
+  .sidebar { width: 26rem; }
+  .modal-content { min-width: 28rem; padding: 2.4rem; }
+}

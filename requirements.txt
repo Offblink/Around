@@ -1,0 +1,5 @@
+PyQt5>=5.15
+psutil>=5.9
+pystray>=0.19
+Pillow>=10.0
+qrcode[pil]>=7.4

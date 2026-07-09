@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>局域网聊天（文件版）</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: sans-serif; background:#f7f7f7; height:100vh; overflow:hidden; font-size:16px; }
+    .modal { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.75); display:flex; align-items:center; justify-content:center; z-index:9999; }
+    .modal-content { background:white; padding:32px; border-radius:10px; text-align:center; min-width:320px; position:relative; }
+    .modal h2 { margin-bottom:24px; color:#333; }
+    .modal input { width:240px; padding:12px 16px; border:1px solid #ddd; border-radius:8px; outline:none; margin:8px 0; }
+    .error-tip { color:#f44336; font-size:14px; height:20px; margin:8px 0; }
+    .modal button { padding:10px 32px; background:#07c160; color:white; border:none; border-radius:20px; cursor:pointer; margin:4px; }
+    .hidden { display:none !important; }
+    .chat-container { display:flex; height:100vh; }
+    .sidebar { width:280px; background:#fff; border-right:1px solid #eee; }
+    .sidebar-header { padding:20px; font-size:18px; border-bottom:1px solid #eee; }
+    .contact-list { list-style:none; overflow-y:auto; }
+    .contact-item { padding:16px 20px; display:flex; align-items:center; gap:12px; border-bottom:1px solid #f0f0f0; cursor:pointer; position:relative; }
+    .contact-item:hover { background:#fafafa; }
+    .user-avatar { width:40px; height:40px; border-radius:50%; background:#2196F3; display:flex; align-items:center; justify-content:center; color:white; font-weight:bold; }
+    .contact-info { flex:1; }
+    .nickname { font-size:16px; margin-bottom:4px; }
+    .status { font-size:12px; color:#888; }
+    .unread-badge { width:16px; height:16px; background:#ff4444; border-radius:50%; display:none; }
+    .unread-badge.show { display:block; }
+    .chat-main { flex:1; display:flex; flex-direction:column; }
+    .no-chat-selected { flex:1; display:flex; align-items:center; justify-content:center; color:#aaa; }
+    .chat-panel { flex:1; display:flex; flex-direction:column; }
+    .chat-header { padding:16px 20px; border-bottom:1px solid #eee; font-size:18px; font-weight:500; }
+    .messages-box { flex:1; padding:16px; overflow-y:auto; }
+    
+    /* ✅ 修复：拉大消息间距，容纳悬停菜单 */
+    .message-row { margin-bottom: 42px; display:flex; position:relative; }
+    .message-row.me { justify-content:flex-end; }
+    .message-bubble { max-width:70%; padding:10px 16px; border-radius:18px; font-size:15px; position:relative; }
+    .them .message-bubble { background:#ECEFF1; }
+    .me .message-bubble { background:#4CAF50; color:white; }
+    .message-quote { font-size:13px; color:#757575; border-left:3px solid #607D8B; padding-left:8px; margin-bottom:6px; font-style:italic; }
+    .message-recall { font-style:italic; color:#9E9E9E; }
+
+    /* 悬停操作栏 */
+    .message-actions {
+      position: absolute;
+      bottom: -32px;
+      right: 8px;
+      display: none;
+      gap: 8px;
+      background: #FFF;
+      border-radius: 12px;
+      padding: 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      z-index: 10;
+    }
+    .message-row:hover .message-actions {
+      display: flex;
+    }
+	/* 🔥 添加这行代码 - 对方消息的操作按钮放在左侧 */
+	.message-row.them .message-actions {
+	  right: auto;
+	  left: 8px;
+	}
+    .action-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #455A64;
+      color: white;
+    }
+    .action-btn:hover { opacity: 0.87; }
+    .action-btn.reply { background: #1976D2; }
+    .action-btn.recall { background: #D32F2F; }
+
+    /* 引用卡片 */
+    .quote-card {
+      background: #EEF7FE;
+      padding: 10px 16px;
+      border-left: 4px solid #1976D2;
+      border-radius: 8px;
+      margin: 0 16px 12px 16px;
+      position: relative;
+    }
+    .quote-text {
+      font-size: 14px;
+      color: #1565C0;
+      margin-right: 24px;
+    }
+    .quote-cancel {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      cursor: pointer;
+      font-size: 18px;
+      color: #78909C;
+    }
+
+    .send-box { padding:16px; border-top:1px solid #eee; display:flex; gap:12px; align-items:flex-end; }
+    .send-box textarea { flex:1; resize:none; border:1px solid #ddd; border-radius:18px; padding:10px 16px; font-size:15px; outline:none; }
+    .send-box button { padding:10px 20px; background:#07c160; color:white; border:none; border-radius:18px; cursor:pointer; }
+    .settings-gear { position:fixed; top:16px; right:16px; font-size:24px; cursor:pointer; z-index:1000; }
+	
+	/* 🔥 新增：文件上传相关样式 */
+	.file-upload-btn {
+	  background: none;
+	  border: none;
+	  font-size: 20px;
+	  cursor: pointer;
+	  padding: 10px;
+	  color: #666;
+	  border-radius: 50%;
+	  transition: background-color 0.2s;
+	}
+
+	.file-upload-btn:hover {
+	  background-color: #f0f0f0;
+	}
+
+	.file-message {
+	  padding: 12px;
+	  border-radius: 8px;
+	  background: #f8f9fa;
+	  border: 1px solid #e9ecef;
+	  margin: 4px 0;
+	}
+
+	.file-message.image-message {
+	  background: white;
+	  border: 1px solid #dee2e6;
+	}
+
+	.file-header {
+	  display: flex;
+	  align-items: center;
+	  gap: 8px;
+	  margin-bottom: 12px;
+	  color: #495057;
+	  font-size: 14px;
+	}
+
+	.file-icon {
+	  font-size: 16px;
+	}
+
+	.file-name {
+	  flex: 1;
+	  font-weight: 500;
+	  overflow: hidden;
+	  text-overflow: ellipsis;
+	  white-space: nowrap;
+	}
+
+	.file-size {
+	  color: #6c757d;
+	  font-size: 12px;
+	}
+
+	.image-preview {
+	  margin: 12px 0;
+	  text-align: center;
+	}
+
+	.image-preview img {
+	  max-width: 100%;
+	  max-height: 300px;
+	  border-radius: 8px;
+	  cursor: pointer;
+	  transition: transform 0.2s;
+	}
+
+	.image-preview img:hover {
+	  transform: scale(1.02);
+	}
+
+	.file-icon-large {
+	  font-size: 48px;
+	  text-align: center;
+	  margin-bottom: 12px;
+	}
+
+	.file-info {
+	  text-align: center;
+	}
+
+	.file-meta {
+	  color: #6c757d;
+	  font-size: 12px;
+	  margin: 4px 0 12px;
+	}
+
+	.file-download-btn {
+	  background: #007bff;
+	  color: white;
+	  border: none;
+	  padding: 8px 16px;
+	  border-radius: 20px;
+	  cursor: pointer;
+	  font-size: 14px;
+	  transition: background-color 0.2s;
+	}
+
+	.file-download-btn:hover {
+	  background: #0056b3;
+	}
+
+	/* 🔥 新增：文件上传模态框样式 */
+	#fileUploadModal .modal-content {
+	  max-width: 500px;
+	  border-radius: 12px;
+	  overflow: hidden;
+	}
+
+	.file-preview {
+	  display: flex;
+	  align-items: center;
+	  gap: 16px;
+	  padding: 20px;
+	  background: #f8f9fa;
+	  border-radius: 8px;
+	  margin-bottom: 20px;
+	}
+
+	.upload-progress {
+	  margin: 20px 0;
+	}
+
+	.progress-bar {
+	  height: 8px;
+	  background: #e9ecef;
+	  border-radius: 4px;
+	  overflow: hidden;
+	  margin-bottom: 8px;
+	}
+
+	.progress-fill {
+	  height: 100%;
+	  background: #28a745;
+	  width: 0%;
+	  transition: width 0.3s;
+	}
+
+	.progress-text {
+	  text-align: center;
+	  font-size: 14px;
+	  color: #495057;
+	}
+
+	.modal-actions {
+	  display: flex;
+	  justify-content: flex-end;
+	  gap: 12px;
+	  margin-top: 20px;
+	}
+
+	/* 🔥 新增：图片查看模态框 */
+	.image-modal {
+	  background: rgba(0, 0, 0, 0.8);
+	  backdrop-filter: blur(4px);
+	}
+
+	.image-modal .modal-content {
+	  background: transparent;
+	  border: none;
+	  box-shadow: none;
+	}
+
+	.image-modal .modal-header {
+	  background: rgba(0, 0, 0, 0.5);
+	  color: white;
+	  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+	}
+
+	.image-modal .modal-close {
+	  color: white;
+	  font-size: 24px;
+	}
+
+	/* 🔥 新增：对方消息操作按钮在左侧 */
+	.message-row.them .message-actions {
+	  right: auto;
+	  left: 8px;
+	}
+	
+	/* ✅ 修复：确保聊天消息区域支持滚动 */
+	.messages-box {
+	  flex: 1;
+	  padding: 16px;
+	  overflow-y: auto;  /* 确保可以垂直滚动 */
+	  min-height: 0;     /* 重要：让flex容器可以正确滚动 */
+	}
+
+	.chat-panel {
+	  flex: 1;
+	  display: flex;
+	  flex-direction: column;
+	  min-height: 0;     /* 重要：让flex容器可以正确滚动 */
+	}
+
+	/* 🔥 新增：文件上传相关样式 */
+	.file-upload-btn {
+	  background: none;
+	  border: none;
+	  font-size: 20px;
+	  cursor: pointer;
+	  padding: 10px;
+	  color: #666;
+	  border-radius: 50%;
+	  transition: background-color 0.2s;
+	}
+
+	.file-upload-btn:hover {
+	  background-color: #f0f0f0;
+	}
+
+	.file-message {
+	  padding: 12px;
+	  border-radius: 8px;
+	  background: #f8f9fa;
+	  border: 1px solid #e9ecef;
+	  margin: 4px 0;
+	}
+
+	.file-message.image-message {
+	  background: white;
+	  border: 1px solid #dee2e6;
+	}
+
+	.file-header {
+	  display: flex;
+	  align-items: center;
+	  gap: 8px;
+	  margin-bottom: 12px;
+	  color: #495057;
+	  font-size: 14px;
+	}
+
+	.file-icon {
+	  font-size: 16px;
+	}
+
+	.file-name {
+	  flex: 1;
+	  font-weight: 500;
+	  overflow: hidden;
+	  text-overflow: ellipsis;
+	  white-space: nowrap;
+	}
+
+	.file-size {
+	  color: #6c757d;
+	  font-size: 12px;
+	}
+
+	.image-preview {
+	  margin: 12px 0;
+	  text-align: center;
+	}
+
+	.image-preview img {
+	  max-width: 100%;
+	  max-height: 300px;
+	  border-radius: 8px;
+	  cursor: pointer;
+	  transition: transform 0.2s;
+	}
+
+	.image-preview img:hover {
+	  transform: scale(1.02);
+	}
+
+	.file-icon-large {
+	  font-size: 48px;
+	  text-align: center;
+	  margin-bottom: 12px;
+	}
+
+	.file-info {
+	  text-align: center;
+	}
+
+	.file-meta {
+	  color: #6c757d;
+	  font-size: 12px;
+	  margin: 4px 0 12px;
+	}
+
+	.file-download-btn {
+	  background: #007bff;
+	  color: white;
+	  border: none;
+	  padding: 8px 16px;
+	  border-radius: 20px;
+	  cursor: pointer;
+	  font-size: 14px;
+	  transition: background-color 0.2s;
+	}
+
+	.file-download-btn:hover {
+	  background: #0056b3;
+	}
+
+	/* 🔥 新增：文件上传模态框样式 */
+	#fileUploadModal .modal-content {
+	  max-width: 500px;
+	  border-radius: 12px;
+	  overflow: hidden;
+	}
+
+	.file-preview {
+	  display: flex;
+	  align-items: center;
+	  gap: 16px;
+	  padding: 20px;
+	  background: #f8f9fa;
+	  border-radius: 8px;
+	  margin-bottom: 20px;
+	}
+
+	.upload-progress {
+	  margin: 20px 0;
+	}
+
+	.progress-bar {
+	  height: 8px;
+	  background: #e9ecef;
+	  border-radius: 4px;
+	  overflow: hidden;
+	  margin-bottom: 8px;
+	}
+
+	.progress-fill {
+	  height: 100%;
+	  background: #28a745;
+	  width: 0%;
+	  transition: width 0.3s;
+	}
+
+	.progress-text {
+	  text-align: center;
+	  font-size: 14px;
+	  color: #495057;
+	}
+
+	/* ✅ 修复：文件上传模态框按钮布局对称 */
+	.modal-actions {
+	  display: flex;
+	  justify-content: space-between;
+	  gap: 12px;
+	  margin-top: 20px;
+	}
+
+	.modal-actions .btn {
+	  flex: 1;
+	  padding: 10px 20px;
+	  border-radius: 20px;
+	  border: none;
+	  cursor: pointer;
+	  font-size: 16px;
+	  text-align: center;
+	}
+	
+	.modal-actions .btn-secondary {
+	  background: #6c757d;
+	  color: white;
+	  margin-right: 5px;
+	}
+
+	.modal-actions .btn-primary {
+	  background: #007bff;
+	  color: white;
+	  margin-left: 5px;
+	}
+
+	.modal-actions .btn:disabled {
+	  background: #cccccc;
+	  cursor: not-allowed;
+	}
+
+	/* 🔥 新增：图片查看模态框 */
+	.image-modal {
+	  background: rgba(0, 0, 0, 0.8);
+	  backdrop-filter: blur(4px);
+	}
+
+	.image-modal .modal-content {
+	  background: transparent;
+	  border: none;
+	  box-shadow: none;
+	}
+
+	.image-modal .modal-header {
+	  background: rgba(0, 0, 0, 0.5);
+	  color: white;
+	  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+	  display: flex;
+	  justify-content: space-between;
+	  align-items: center;
+	  padding: 10px 20px;
+	}
+
+	.image-modal .modal-close {
+	  color: white;
+	  font-size: 24px;
+	  background: none;
+	  border: none;
+	  cursor: pointer;
+	}
+
+	/* 🔥 新增：对方消息操作按钮在左侧 */
+	.message-row.them .message-actions {
+	  right: auto;
+	  left: 8px;
+	}
+
+	/* 🔥 新增：拖放高亮效果 */
+	.drag-highlight {
+	  position: relative;
+	  border: 3px dashed #007bff !important;
+	  background-color: rgba(0, 123, 255, 0.05) !important;
+	}
+
+	.drag-highlight::after {
+	  content: '释放文件以上传';
+	  position: absolute;
+	  top: 50%;
+	  left: 50%;
+	  transform: translate(-50%, -50%);
+	  background: #007bff;
+	  color: white;
+	  padding: 12px 24px;
+	  border-radius: 20px;
+	  font-size: 16px;
+	  font-weight: 500;
+	  z-index: 1000;
+	  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+	}
+
+	/* 🔥 新增：文件列表样式 */
+	.file-item {
+	  transition: background-color 0.2s;
+	}
+
+	.file-item:hover {
+	  background-color: #f8f9fa !important;
+	}
+
+	.remove-file-btn:hover {
+	  background: #c82333 !important;
+	}
+
+	.file-list-container::-webkit-scrollbar {
+	  width: 8px;
+	}
+
+	.file-list-container::-webkit-scrollbar-track {
+	  background: #f1f1f1;
+	  border-radius: 4px;
+	}
+
+	.file-list-container::-webkit-scrollbar-thumb {
+	  background: #c1c1c1;
+	  border-radius: 4px;
+	}
+
+	.file-list-container::-webkit-scrollbar-thumb:hover {
+	  background: #a8a8a8;
+	}
+
+	/* ✅ 修复：文件上传模态框最大高度 */
+	#fileUploadModal .modal-content {
+	  max-width: 600px;
+	  max-height: 80vh;
+	  display: flex;
+	  flex-direction: column;
+	}
+
+	#fileUploadModal .modal-body {
+	  display: flex;
+	  flex-direction: column;
+	  height: 100%;
+	  min-height: 0;
+	}
+
+	#fileUploadModal .file-list-container {
+	  flex: 1;
+	  overflow-y: auto;
+	  max-height: 300px;
+	  margin-bottom: 20px;
+	}
+
+	/* ✅ 修复：单文件预览样式 */
+	.single-file-preview {
+	  text-align: center;
+	  padding: 20px;
+	}
+
+	.single-file-preview > div:first-child {
+	  font-size: 48px;
+	  margin-bottom: 16px;
+	}
+
+	.single-file-preview > div:nth-child(2) {
+	  font-weight: 500;
+	  font-size: 16px;
+	  margin-bottom: 8px;
+	  word-break: break-all;
+	}
+
+	.single-file-preview > div:nth-child(3) {
+	  font-size: 14px;
+	  color: #666;
+	}
+
+	/* ✅ 修复：进度条中的当前文件信息 */
+	.current-file {
+	  font-size: 12px;
+	  color: #666;
+	  margin-top: 4px;
+	}
+
+	/* ✅ 修复：文件摘要信息 */
+	.file-summary {
+	  margin-bottom: 20px;
+	  padding: 12px;
+	  background: #f8f9fa;
+	  border-radius: 8px;
+	}
+
+	.file-summary > div {
+	  display: flex;
+	  justify-content: space-between;
+	}
+
+	/* ✅ 修复：文件计数徽章 */
+	#fileCountBadge {
+	  font-size: 14px;
+	  background: #007bff;
+	  color: white;
+	  padding: 2px 8px;
+	  border-radius: 10px;
+	  margin-left: 8px;
+	}
+</style>
+
+</head>
+
+<body>
+
+<div class="modal" id="registerModal">
+
+<div class="modal-content">
+
+设置昵称
+
+<input type="text" id="nicknameInput" placeholder="2~12字符" maxlength="12" autocomplete="off">
+
+<button id="confirmBtn">进入</button>
+
+</div>
+
+</div>
+
+<div class="modal hidden" id="settingsModal">
+
+<div class="modal-content" id="settingsContent">
+
+修改昵称
+
+<input type="text" id="nicknameSettingInput" placeholder="新昵称" maxlength="12">
+
+<button id="saveSettingsBtn">保存并刷新</button>
+
+</div>
+
+</div>
+
+<div class="chat-container hidden" id="chatContainer">
+
+<aside class="sidebar">
+
+<header class="sidebar-header">附近的人</header>
+
+<ul class="contact-list" id="contactList"></ul>
+
+</aside>
+
+<main class="chat-main">
+
+<div class="no-chat-selected" id="emptyChatView">👈 选择好友开始聊天</div>
+
+<div class="chat-panel hidden" id="chatPanel">
+
+<header class="chat-header"></header>
+
+<div class="messages-box" id="messagesBox"></div>
+
+<div class="quote-card hidden" id="quoteCard">
+
+<div class="quote-text" id="quoteText"></div>
+
+×
+
+</div>
+
+<footer class="send-box">
+
+<textarea id="msgTextarea" placeholder="发送消息..." rows="1"></textarea>
+
+<button id="sendBtn">发送</button>
+
+</footer>
+
+</div>
+
+</main>
+
+</div>
+
+<script src="app.js"></script>
+
+</body>
+
+</html>
