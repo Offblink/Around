@@ -4,6 +4,7 @@
   "description": "Browser-based LAN Chat App - Server",
   "main": "server.js",
   "scripts": {
+    "build": "tsc -p tsconfig.server.json && tsc -p tsconfig.web.json",
     "start": "node server.js"
   },
   "dependencies": {
@@ -16,5 +17,12 @@
   },
   "engines": {
     "node": ">=16.x"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.2.0",
+    "@types/node": "^26.2.0",
+    "@types/ws": "^8.18.1",
+    "typescript": "^7.0.2"
   }
 }
