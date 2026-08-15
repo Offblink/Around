@@ -663,6 +663,8 @@
 
 <button id="confirmBtn">进入</button>
 
+<div id="errorTip" class="error-tip"></div>
+
 </div>
 
 </div>
@@ -676,6 +678,8 @@
 <input type="text" id="nicknameSettingInput" placeholder="新昵称" maxlength="12">
 
 <button id="saveSettingsBtn">保存并刷新</button>
+
+<div id="settingErrorTip" class="error-tip"></div>
 
 </div>
 
@@ -697,7 +701,7 @@
 
 <div class="chat-panel hidden" id="chatPanel">
 
-<header class="chat-header"></header>
+<header class="chat-header"><span id="currentPeerName"></span></header>
 
 <div class="messages-box" id="messagesBox"></div>
 
@@ -705,7 +709,7 @@
 
 <div class="quote-text" id="quoteText"></div>
 
-×
+<button class="quote-cancel" id="cancelQuote" title="取消引用">×</button>
 
 </div>
 
