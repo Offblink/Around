@@ -38,3 +38,22 @@ Around 是一款局域网聊天浏览器应用。简单来说，你可以通过�
 ## （4）一些小补充
 
 本应用已取缔移动应用栈，原因显然：**各用户的应用URL是不同的，打包（通过URL）的方式并不具有普适性。**
+
+## （5）开发与构建（TypeScript）
+
+本项目源码为 **TypeScript**：
+
+- 服务端：`server.ts` → 编译为 `server.js`
+- 前端：`public/app.ts` → 编译为 `public/app.js`
+- `npm start` 运行的是编译产物，行为与源码完全一致
+
+开发流程：
+
+```bash
+npm install
+npm run build    # tsc 编译 server.ts 与 public/app.ts
+npm start        # node server.js
+```
+
+- 编译产物已提交到仓库，Launcher 无需先构建即可直接运行。
+- 转换过程中修复了三个 HTML 缺失元素（取消引用按钮 `#cancelQuote`、注册/修改昵称的错误提示 `#errorTip` / `#settingErrorTip`、聊天头部 `#currentPeerName`），这些 id 在样式与脚本中本有定义，属原 HTML 遗漏。
